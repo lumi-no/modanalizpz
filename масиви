@@ -1,0 +1,305 @@
+using System;
+
+public static class Program
+{
+    public static void Main()
+    {
+        Console.WriteLine("1. Максимальна кількість одиниць поспіль");
+        Console.WriteLine(FindMaxConsecutiveOnes(new[] { 1, 1, 0, 1, 1, 1 }));
+        Console.WriteLine(FindMaxConsecutiveOnes(new[] { 1, 0, 1, 1, 0, 1 }));
+
+        Console.WriteLine("\n2. Числа з парною кількістю цифр");
+        Console.WriteLine(FindNumbers(new[] { 12, 345, 2, 6, 7896 }));
+        Console.WriteLine(FindNumbers(new[] { 555, 901, 482, 1771 }));
+
+        Console.WriteLine("\n3. Квадрати відсортованого масиву");
+        PrintArray(SortedSquares(new[] { -4, -1, 0, 3, 10 }));
+        PrintArray(SortedSquares(new[] { -7, -3, 2, 3, 11 }));
+
+        Console.WriteLine("\n4. Подвійні нулі");
+        int[] zerosExample = { 1, 0, 2, 3, 0, 4, 5, 0 };
+        DuplicateZeros(zerosExample);
+        PrintArray(zerosExample);
+
+        int[] noZerosExample = { 1, 2, 3 };
+        DuplicateZeros(noZerosExample);
+        PrintArray(noZerosExample);
+
+        Console.WriteLine("\n5. Об'єднання відсортованих масивів");
+        int[] first = { 1, 2, 3, 0, 0, 0 };
+        Merge(first, 3, new[] { 2, 5, 6 }, 3);
+        PrintArray(first);
+
+        int[] emptySecond = { 1 };
+        Merge(emptySecond, 1, new int[0], 0);
+        PrintArray(emptySecond);
+
+        int[] emptyFirst = { 0 };
+        Merge(emptyFirst, 0, new[] { 1 }, 1);
+        PrintArray(emptyFirst);
+
+        Console.WriteLine("\n6. Видалення дублікатів");
+        PrintUniqueValues(new[] { 1, 1, 2 });
+        PrintUniqueValues(new[] { 0, 0, 1, 1, 1, 2, 2, 3, 3, 4 });
+
+        Console.WriteLine("\n7. Число та його подвійник");
+        PrintBoolean(CheckIfExist(new[] { 10, 2, 5, 3 }));
+        PrintBoolean(CheckIfExist(new[] { 3, 1, 7, 11 }));
+
+        Console.WriteLine("\n8. Гірський масив");
+        PrintBoolean(ValidMountainArray(new[] { 2, 1 }));
+        PrintBoolean(ValidMountainArray(new[] { 3, 5, 5 }));
+        PrintBoolean(ValidMountainArray(new[] { 0, 3, 2, 1 }));
+
+        Console.WriteLine("\n9. Максимум праворуч");
+        PrintArray(ReplaceElements(new[] { 17, 18, 5, 4, 6, 1 }));
+        PrintArray(ReplaceElements(new[] { 400 }));
+
+        Console.WriteLine("\n10. Сортування за парністю");
+        PrintArray(SortArrayByParity(new[] { 3, 1, 2, 4 }));
+        PrintArray(SortArrayByParity(new[] { 0 }));
+    }
+
+    public static int FindMaxConsecutiveOnes(int[] nums)
+    {
+        int current = 0;
+        int longest = 0;
+
+        for (int index = 0; index < nums.Length; index++)
+        {
+            current = nums[index] == 1 ? current + 1 : 0;
+            if (current > longest)
+                longest = current;
+        }
+
+        return longest;
+    }
+    public static int FindNumbers(int[] nums)
+    {
+        int count = 0;
+
+        for (int index = 0; index < nums.Length; index++)
+        {
+            if (CountDigits(nums[index]) % 2 == 0)
+                count++;
+        }
+
+        return count;
+    }
+
+    private static int CountDigits(int number)
+    {
+        int digits = 1;
+
+        while (number <= -10 || number >= 10)
+        {
+            number /= 10;
+            digits++;
+        }
+
+        return digits;
+    }
+    public static int[] SortedSquares(int[] nums)
+    {
+        int[] result = new int[nums.Length];
+        int left = 0;
+        int right = nums.Length - 1;
+
+        for (int write = result.Length - 1; write >= 0; write--)
+        {
+            int leftSquare = nums[left] * nums[left];
+            int rightSquare = nums[right] * nums[right];
+
+            if (leftSquare > rightSquare)
+            {
+                result[write] = leftSquare;
+                left++;
+            }
+            else
+            {
+                result[write] = rightSquare;
+                right--;
+            }
+        }
+
+        return result;
+    }
+
+    public static void DuplicateZeros(int[] arr)
+    {
+        int zeros = 0;
+
+        for (int index = 0; index < arr.Length; index++)
+        {
+            if (arr[index] == 0)
+                zeros++;
+        }
+
+        int write = arr.Length - 1 + zeros;
+
+        for (int read = arr.Length - 1; read >= 0; read--)
+        {
+            int value = arr[read];
+
+            if (write < arr.Length)
+                arr[write] = value;
+
+            write--;
+
+            if (value == 0)
+            {
+                if (write < arr.Length)
+                    arr[write] = 0;
+
+                write--;
+            }
+        }
+    }
+
+    public static void Merge(int[] nums1, int m, int[] nums2, int n)
+    {
+        int first = m - 1;
+        int second = n - 1;
+        int write = m + n - 1;
+
+        while (second >= 0)
+        {
+            if (first >= 0 && nums1[first] > nums2[second])
+            {
+                nums1[write] = nums1[first];
+                first--;
+            }
+            else
+            {
+                nums1[write] = nums2[second];
+                second--;
+            }
+
+            write--;
+        }
+    }
+
+    public static int RemoveDuplicates(int[] nums)
+    {
+        int uniqueCount = 0;
+
+        for (int index = 0; index < nums.Length; index++)
+        {
+            int value = nums[index];
+
+            if (uniqueCount == 0 || value != nums[uniqueCount - 1])
+            {
+                nums[uniqueCount] = value;
+                uniqueCount++;
+            }
+        }
+
+        return uniqueCount;
+    }
+    public static bool CheckIfExist(int[] arr)
+    {
+        const int limit = 1000;
+        bool[] seen = new bool[2 * limit + 1];
+
+        for (int index = 0; index < arr.Length; index++)
+        {
+            int value = arr[index];
+            int doubled = value * 2;
+
+            if (doubled >= -limit && doubled <= limit && seen[doubled + limit])
+                return true;
+
+            if (value % 2 == 0 && seen[value / 2 + limit])
+                return true;
+
+            seen[value + limit] = true;
+        }
+
+        return false;
+    }
+
+    public static bool ValidMountainArray(int[] arr)
+    {
+        if (arr.Length < 3)
+            return false;
+
+        int index = 0;
+
+        while (index + 1 < arr.Length && arr[index] < arr[index + 1])
+            index++;
+
+        if (index == 0 || index == arr.Length - 1)
+            return false;
+
+        while (index + 1 < arr.Length && arr[index] > arr[index + 1])
+            index++;
+
+        return index == arr.Length - 1;
+    }
+    public static int[] ReplaceElements(int[] arr)
+    {
+        int maxOnRight = -1;
+
+        for (int index = arr.Length - 1; index >= 0; index--)
+        {
+            int original = arr[index];
+            arr[index] = maxOnRight;
+
+            if (original > maxOnRight)
+                maxOnRight = original;
+        }
+
+        return arr;
+    }
+
+    public static int[] SortArrayByParity(int[] nums)
+    {
+        int[] result = new int[nums.Length];
+        int write = 0;
+
+        for (int index = 0; index < nums.Length; index++)
+        {
+            if (nums[index] % 2 == 0)
+                result[write++] = nums[index];
+        }
+
+        for (int index = 0; index < nums.Length; index++)
+        {
+            if (nums[index] % 2 != 0)
+                result[write++] = nums[index];
+        }
+
+        return result;
+    }
+
+    private static void PrintUniqueValues(int[] nums)
+    {
+        int count = RemoveDuplicates(nums);
+        Console.Write($"k = {count}, nums = ");
+        PrintArray(nums, count);
+    }
+
+    private static void PrintArray(int[] array, int? count = null)
+    {
+        int displayedLength = count ?? array.Length;
+        Console.Write("[");
+
+        for (int index = 0; index < array.Length; index++)
+        {
+            if (index > 0)
+                Console.Write(", ");
+
+            if (index < displayedLength)
+                Console.Write(array[index]);
+            else
+                Console.Write("_");
+        }
+
+        Console.WriteLine("]");
+    }
+
+    private static void PrintBoolean(bool value)
+    {
+        Console.WriteLine(value ? "true" : "false");
+    }
+}
