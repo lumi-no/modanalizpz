@@ -1,0 +1,464 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+
+public sealed class TreeNode
+{
+    public int Value { get; }
+    public TreeNode? Left { get; set; }
+    public TreeNode? Right { get; set; }
+
+    public TreeNode(int value, TreeNode? left = null, TreeNode? right = null)
+    {
+        Value = value;
+        Left = left;
+        Right = right;
+    }
+}
+
+public static class Program
+{
+    public static void Main()
+    {
+        Console.WriteLine("1. Те саме дерево");
+        PrintBoolean(IsSameTree(BuildTree(1, 2, 3), BuildTree(1, 2, 3)));
+        PrintBoolean(IsSameTree(BuildTree(1, 2), BuildTree(1, null, 2)));
+        PrintBoolean(IsSameTree(BuildTree(1, 2, 1), BuildTree(1, 1, 2)));
+
+        Console.WriteLine("\n2. Симетричне дерево");
+        PrintBoolean(IsSymmetric(BuildTree(1, 2, 2, 3, 4, 4, 3)));
+        PrintBoolean(IsSymmetric(BuildTree(1, 2, 2, null, 3, null, 3)));
+        PrintBoolean(IsSymmetric(null));
+
+        Console.WriteLine("\n3. Інвертувати бінарне дерево");
+        Console.WriteLine(FormatLevelOrder(InvertTree(BuildTree(4, 2, 7, 1, 3, 6, 9))));
+        Console.WriteLine(FormatLevelOrder(InvertTree(BuildTree(2, 1, 3))));
+        Console.WriteLine(FormatLevelOrder(InvertTree(null)));
+
+        Console.WriteLine("\n4. K-й найменший елемент у BST");
+        Console.WriteLine(KthSmallest(BuildTree(3, 1, 4, null, 2), 1));
+        Console.WriteLine(KthSmallest(BuildTree(5, 3, 6, 2, 4, null, null, 1), 3));
+
+        Console.WriteLine("\n5. Серіалізація та десеріалізація");
+        PrintRoundTrip(BuildTree(1, 2, 3, null, null, 4, 5));
+        PrintRoundTrip(null);
+
+        Console.WriteLine("\n6. Максимальна сума шляху");
+        Console.WriteLine(MaxPathSum(BuildTree(1, 2, 3)!));
+        Console.WriteLine(MaxPathSum(BuildTree(-10, 9, 20, null, null, 15, 7)!));
+
+        Console.WriteLine("\n7. Камери бінарного дерева");
+        Console.WriteLine(MinCameraCover(BuildTree(0, 0, null, 0, 0)));
+        Console.WriteLine(MinCameraCover(BuildTree(0, 0, null, 0, null, 0, null, null, 0)));
+
+        Console.WriteLine("\n8. Вертикальний обхід");
+        PrintColumns(VerticalTraversal(BuildTree(3, 9, 20, null, null, 15, 7)));
+        PrintColumns(VerticalTraversal(BuildTree(1, 2, 3, 4, 5, 6, 7)));
+        PrintColumns(VerticalTraversal(BuildTree(1, 2, 3, 4, 6, 5, 7)));
+
+        Console.WriteLine("\n9. Відновити дерево за preorder");
+        Console.WriteLine(FormatLevelOrder(RecoverFromPreorder("1-2--3--4-5--6--7")));
+        Console.WriteLine(FormatLevelOrder(RecoverFromPreorder("1-2--3---4-5--6---7")));
+        Console.WriteLine(FormatLevelOrder(RecoverFromPreorder("1-401--349---90--88")));
+    }
+
+    public static bool IsSameTree(TreeNode? p, TreeNode? q)
+    {
+        return CompareTrees(p, q, mirror: false);
+    }
+
+    public static bool IsSymmetric(TreeNode? root)
+    {
+        return root == null || CompareTrees(root.Left, root.Right, mirror: true);
+    }
+
+    private static bool CompareTrees(TreeNode? p, TreeNode? q, bool mirror)
+    {
+        Stack<(TreeNode? First, TreeNode? Second)> pending =
+            new Stack<(TreeNode? First, TreeNode? Second)>();
+        pending.Push((p, q));
+
+        while (pending.Count > 0)
+        {
+            var (first, second) = pending.Pop();
+
+            if (first == null && second == null)
+                continue;
+
+            if (first == null || second == null || first.Value != second.Value)
+                return false;
+
+            pending.Push((first.Left, mirror ? second.Right : second.Left));
+            pending.Push((first.Right, mirror ? second.Left : second.Right));
+        }
+
+        return true;
+    }
+
+    public static TreeNode? InvertTree(TreeNode? root)
+    {
+        if (root == null)
+            return null;
+
+        Stack<TreeNode> pending = new Stack<TreeNode>();
+        pending.Push(root);
+
+        while (pending.Count > 0)
+        {
+            TreeNode node = pending.Pop();
+            TreeNode? left = node.Left;
+            TreeNode? right = node.Right;
+            node.Left = right;
+            node.Right = left;
+
+            if (left != null)
+                pending.Push(left);
+            if (right != null)
+                pending.Push(right);
+        }
+
+        return root;
+    }
+    public static int KthSmallest(TreeNode? root, int k)
+    {
+        Stack<TreeNode> pending = new Stack<TreeNode>();
+        TreeNode? current = root;
+
+        while (current != null || pending.Count > 0)
+        {
+            while (current != null)
+            {
+                pending.Push(current);
+                current = current.Left;
+            }
+
+            TreeNode node = pending.Pop();
+            k--;
+            if (k == 0)
+                return node.Value;
+
+            current = node.Right;
+        }
+
+        throw new ArgumentOutOfRangeException(nameof(k));
+    }
+
+    public static string Serialize(TreeNode? root)
+    {
+        StringBuilder result = new StringBuilder();
+        Stack<TreeNode?> pending = new Stack<TreeNode?>();
+        pending.Push(root);
+
+        while (pending.Count > 0)
+        {
+            TreeNode? node = pending.Pop();
+            if (result.Length > 0)
+                result.Append(',');
+
+            if (node == null)
+            {
+                result.Append('#');
+                continue;
+            }
+
+            result.Append(node.Value.ToString(CultureInfo.InvariantCulture));
+            pending.Push(node.Right);
+            pending.Push(node.Left);
+        }
+
+        return result.ToString();
+    }
+
+    public static TreeNode? Deserialize(string data)
+    {
+        Stack<(TreeNode? Parent, bool IsLeft)> slots =
+            new Stack<(TreeNode? Parent, bool IsLeft)>();
+        slots.Push((null, false));
+        TreeNode? root = null;
+
+        foreach (string token in data.Split(','))
+        {
+            if (slots.Count == 0)
+                throw new FormatException("Після дерева є зайві елементи.");
+
+            var (parent, isLeft) = slots.Pop();
+            TreeNode? node = token == "#" ? null : new TreeNode(int.Parse(token, CultureInfo.InvariantCulture));
+
+            if (parent == null)
+                root = node;
+            else if (isLeft)
+                parent.Left = node;
+            else
+                parent.Right = node;
+
+            if (node == null)
+                continue;
+
+            slots.Push((node, false));
+            slots.Push((node, true));
+        }
+
+        if (slots.Count != 0)
+            throw new FormatException("У серіалізованому дереві бракує елементів.");
+
+        return root;
+    }
+
+    public static int MaxPathSum(TreeNode root)
+    {
+        int best = int.MinValue;
+
+        EvaluatePostorder(root, 0, (node, left, right) =>
+        {
+            int leftGain = Math.Max(0, left);
+            int rightGain = Math.Max(0, right);
+            best = Math.Max(best, node.Value + leftGain + rightGain);
+
+            return node.Value + Math.Max(leftGain, rightGain);
+        });
+
+        return best;
+    }
+
+    private enum CameraState
+    {
+        Uncovered,
+        Covered,
+        HasCamera
+    }
+
+    public static int MinCameraCover(TreeNode? root)
+    {
+        int cameras = 0;
+
+        CameraState rootState = EvaluatePostorder(root, CameraState.Covered, (node, left, right) =>
+        {
+            if (left == CameraState.Uncovered || right == CameraState.Uncovered)
+            {
+                cameras++;
+                return CameraState.HasCamera;
+            }
+
+            if (left == CameraState.HasCamera || right == CameraState.HasCamera)
+                return CameraState.Covered;
+
+            return CameraState.Uncovered;
+        });
+
+        if (rootState == CameraState.Uncovered)
+            cameras++;
+
+        return cameras;
+    }
+
+    private static T EvaluatePostorder<T>(TreeNode? root, T emptyValue, Func<TreeNode, T, T, T> evaluate)
+    {
+        Stack<(TreeNode? Node, bool Expanded)> pending = new Stack<(TreeNode?, bool)>();
+        Stack<T> results = new Stack<T>();
+        pending.Push((root, false));
+
+        while (pending.Count > 0)
+        {
+            var (node, expanded) = pending.Pop();
+
+            if (node == null)
+            {
+                results.Push(emptyValue);
+            }
+            else if (expanded)
+            {
+                T right = results.Pop();
+                T left = results.Pop();
+                results.Push(evaluate(node, left, right));
+            }
+            else
+            {
+                pending.Push((node, true));
+                pending.Push((node.Right, false));
+                pending.Push((node.Left, false));
+            }
+        }
+
+        return results.Pop();
+    }
+
+    public static List<List<int>> VerticalTraversal(TreeNode? root)
+    {
+        List<List<int>> columns = new List<List<int>>();
+        if (root == null)
+            return columns;
+
+        List<(int Column, int Row, int Value)> points = new List<(int, int, int)>();
+        Queue<(TreeNode Node, int Row, int Column)> pending = new Queue<(TreeNode, int, int)>();
+        pending.Enqueue((root, 0, 0));
+
+        while (pending.Count > 0)
+        {
+            var (node, row, column) = pending.Dequeue();
+            points.Add((column, row, node.Value));
+
+            TreeNode? left = node.Left;
+            TreeNode? right = node.Right;
+            if (left != null)
+                pending.Enqueue((left, row + 1, column - 1));
+            if (right != null)
+                pending.Enqueue((right, row + 1, column + 1));
+        }
+
+        points.Sort((first, second) =>
+        {
+            int byColumn = first.Column.CompareTo(second.Column);
+            if (byColumn != 0)
+                return byColumn;
+
+            int byRow = first.Row.CompareTo(second.Row);
+            return byRow != 0 ? byRow : first.Value.CompareTo(second.Value);
+        });
+
+        int? currentColumn = null;
+        foreach (var point in points)
+        {
+            if (currentColumn != point.Column)
+            {
+                columns.Add(new List<int>());
+                currentColumn = point.Column;
+            }
+
+            columns[columns.Count - 1].Add(point.Value);
+        }
+
+        return columns;
+    }
+
+    public static TreeNode RecoverFromPreorder(string traversal)
+    {
+        Stack<TreeNode> path = new Stack<TreeNode>();
+        TreeNode? root = null;
+        int index = 0;
+
+        while (index < traversal.Length)
+        {
+            int depth = 0;
+            while (index < traversal.Length && traversal[index] == '-')
+            {
+                depth++;
+                index++;
+            }
+
+            int start = index;
+            int value = 0;
+            while (index < traversal.Length && traversal[index] >= '0' && traversal[index] <= '9')
+            {
+                value = checked(value * 10 + (traversal[index] - '0'));
+                index++;
+            }
+
+            if (index == start || depth > path.Count)
+                throw new FormatException("Некоректний запис preorder.");
+
+            while (path.Count > depth)
+                path.Pop();
+
+            TreeNode node = new TreeNode(value);
+            if (depth == 0)
+            {
+                if (root != null)
+                    throw new FormatException("Дерево має кілька коренів.");
+
+                root = node;
+            }
+            else
+            {
+                TreeNode parent = path.Peek();
+                if (parent.Left == null)
+                    parent.Left = node;
+                else if (parent.Right == null)
+                    parent.Right = node;
+                else
+                    throw new FormatException("Вузол має понад двох дітей.");
+            }
+
+            path.Push(node);
+        }
+
+        return root ?? throw new FormatException("Дерево порожнє.");
+    }
+
+    private static TreeNode? BuildTree(params int?[] values)
+    {
+        if (values.Length == 0 || !values[0].HasValue)
+            return null;
+
+        TreeNode root = new TreeNode(values[0].GetValueOrDefault());
+        Queue<TreeNode> parents = new Queue<TreeNode>();
+        parents.Enqueue(root);
+        int index = 1;
+
+        while (parents.Count > 0 && index < values.Length)
+        {
+            TreeNode node = parents.Dequeue();
+            node.Left = ReadChild();
+            node.Right = ReadChild();
+        }
+
+        return root;
+
+        TreeNode? ReadChild()
+        {
+            if (index >= values.Length || values[index++] is not int value)
+                return null;
+
+            TreeNode child = new TreeNode(value);
+            parents.Enqueue(child);
+            return child;
+        }
+    }
+
+    private static string FormatLevelOrder(TreeNode? root)
+    {
+        Queue<TreeNode?> pending = new Queue<TreeNode?>();
+        List<string> values = new List<string>();
+        int lastValueIndex = -1;
+        pending.Enqueue(root);
+
+        while (pending.Count > 0)
+        {
+            TreeNode? node = pending.Dequeue();
+            if (node == null)
+            {
+                values.Add("null");
+                continue;
+            }
+
+            lastValueIndex = values.Count;
+            values.Add(node.Value.ToString(CultureInfo.InvariantCulture));
+            pending.Enqueue(node.Left);
+            pending.Enqueue(node.Right);
+        }
+
+        values.RemoveRange(lastValueIndex + 1, values.Count - lastValueIndex - 1);
+        return "[" + string.Join(",", values) + "]";
+    }
+
+    private static void PrintRoundTrip(TreeNode? root)
+    {
+        string data = Serialize(root);
+        Console.WriteLine(data + " => " + FormatLevelOrder(Deserialize(data)));
+    }
+
+    private static void PrintColumns(List<List<int>> columns)
+    {
+        List<string> formatted = new List<string>();
+        foreach (List<int> column in columns)
+            formatted.Add("[" + string.Join(",", column) + "]");
+
+        Console.WriteLine("[" + string.Join(",", formatted) + "]");
+    }
+
+    private static void PrintBoolean(bool value)
+    {
+        Console.WriteLine(value ? "true" : "false");
+    }
+}
