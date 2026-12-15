@@ -1,0 +1,321 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+-
+public sealed class LinkedStack<T>
+{
+    private sealed class Entry
+    {
+        public T Value { get; }
+        public Entry? Next { get; }
+
+        public Entry(T value, Entry? next)
+        {
+            Value = value;
+            Next = next;
+        }
+    }
+
+    private Entry? top;
+
+    public bool IsEmpty => top == null;
+
+    public void Push(T value)
+    {
+        top = new Entry(value, top);
+    }
+
+    public T Pop()
+    {
+        Entry entry = top ?? throw new InvalidOperationException("Стек порожній.");
+        top = entry.Next;
+        return entry.Value;
+    }
+
+    public T Peek()
+    {
+        Entry entry = top ?? throw new InvalidOperationException("Стек порожній.");
+        return entry.Value;
+    }
+}
+
+public sealed class TreeNode
+{
+    public int Value { get; }
+    public TreeNode? Left { get; }
+    public TreeNode? Right { get; }
+
+    public TreeNode(int value, TreeNode? left = null, TreeNode? right = null)
+    {
+        Value = value;
+        Left = left;
+        Right = right;
+    }
+}
+
+public sealed class MinStack
+{
+    private readonly LinkedStack<(int Value, int Minimum)> entries =
+        new LinkedStack<(int Value, int Minimum)>();
+
+    public void Push(int value)
+    {
+        int minimum = value;
+        if (!entries.IsEmpty && entries.Peek().Minimum < value)
+            minimum = entries.Peek().Minimum;
+
+        entries.Push((value, minimum));
+    }
+
+    public void Pop()
+    {
+        entries.Pop();
+    }
+
+    public int Top()
+    {
+        return entries.Peek().Value;
+    }
+
+    public int GetMin()
+    {
+        return entries.Peek().Minimum;
+    }
+}
+
+public sealed class MyQueue
+{
+    private readonly LinkedStack<int> incoming = new LinkedStack<int>();
+    private readonly LinkedStack<int> outgoing = new LinkedStack<int>();
+
+    public void Push(int value)
+    {
+        incoming.Push(value);
+    }
+
+    public int Pop()
+    {
+        MoveIfNeeded();
+        return outgoing.Pop();
+    }
+
+    public int Peek()
+    {
+        MoveIfNeeded();
+        return outgoing.Peek();
+    }
+
+    public bool Empty()
+    {
+        return incoming.IsEmpty && outgoing.IsEmpty;
+    }
+
+    private void MoveIfNeeded()
+    {
+        if (!outgoing.IsEmpty)
+            return;
+
+        while (!incoming.IsEmpty)
+            outgoing.Push(incoming.Pop());
+    }
+}
+
+public static class Program
+{
+    public static void Main()
+    {
+        Console.WriteLine("1. Валідні дужки");
+        PrintBoolean(IsValid("()"));
+        PrintBoolean(IsValid("()[]{}"));
+        PrintBoolean(IsValid("(]"));
+
+        Console.WriteLine("\n2. Симетричний обхід дерева");
+        TreeNode root = new TreeNode(1, right: new TreeNode(2, left: new TreeNode(3)));
+        PrintValues(InorderTraversal(root));
+        PrintValues(InorderTraversal(null));
+        PrintValues(InorderTraversal(new TreeNode(1)));
+
+        Console.WriteLine("\n3. Мінімальний стек");
+        MinStack minStack = new MinStack();
+        minStack.Push(-2);
+        minStack.Push(0);
+        minStack.Push(-3);
+        Console.WriteLine(minStack.GetMin());
+        minStack.Pop();
+        Console.WriteLine(minStack.Top());
+        Console.WriteLine(minStack.GetMin());
+
+        Console.WriteLine("\n4. Черга на двох стеках");
+        MyQueue queue = new MyQueue();
+        queue.Push(1);
+        queue.Push(2);
+        Console.WriteLine(queue.Peek());
+        Console.WriteLine(queue.Pop());
+        PrintBoolean(queue.Empty());
+
+        Console.WriteLine("\n5. Декодування рядка");
+        Console.WriteLine(DecodeString("3[a]2[bc]"));
+        Console.WriteLine(DecodeString("3[a2[c]]"));
+        Console.WriteLine(DecodeString("2[abc]3[cd]ef"));
+
+        Console.WriteLine("\n6. Зворотна польська нотація");
+        Console.WriteLine(EvalRPN(new[] { "2", "1", "+", "3", "*" }));
+        Console.WriteLine(EvalRPN(new[] { "4", "13", "5", "/", "+" }));
+        Console.WriteLine(EvalRPN(new[] { "10", "6", "9", "3", "+", "-11", "*", "/", "*", "17", "+", "5", "+" }));
+
+        Console.WriteLine("\n7. Найдовший валідний підрядок дужок");
+        Console.WriteLine(LongestValidParentheses("(()"));
+        Console.WriteLine(LongestValidParentheses(")()())"));
+        Console.WriteLine(LongestValidParentheses(""));
+    }
+
+    public static bool IsValid(string text)
+    {
+        LinkedStack<char> expected = new LinkedStack<char>();
+
+        foreach (char symbol in text)
+        {
+            switch (symbol)
+            {
+                case '(': expected.Push(')'); break;
+                case '[': expected.Push(']'); break;
+                case '{': expected.Push('}'); break;
+                default:
+                    if (expected.IsEmpty || expected.Pop() != symbol)
+                        return false;
+                    break;
+            }
+        }
+
+        return expected.IsEmpty;
+    }
+    public static List<int> InorderTraversal(TreeNode? root)
+    {
+        List<int> result = new List<int>();
+        LinkedStack<TreeNode> pending = new LinkedStack<TreeNode>();
+        TreeNode? current = root;
+
+        while (current != null || !pending.IsEmpty)
+        {
+            while (current != null)
+            {
+                pending.Push(current);
+                current = current.Left;
+            }
+
+            TreeNode node = pending.Pop();
+            result.Add(node.Value);
+            current = node.Right;
+        }
+
+        return result;
+    }
+
+    public static string DecodeString(string text)
+    {
+        LinkedStack<(StringBuilder Prefix, int Repetitions)> frames =
+            new LinkedStack<(StringBuilder Prefix, int Repetitions)>();
+        StringBuilder current = new StringBuilder();
+        int number = 0;
+
+        foreach (char symbol in text)
+        {
+            if (symbol >= '0' && symbol <= '9')
+            {
+                number = number * 10 + (symbol - '0');
+            }
+            else if (symbol == '[')
+            {
+                frames.Push((current, number));
+                current = new StringBuilder();
+                number = 0;
+            }
+            else if (symbol == ']')
+            {
+                var frame = frames.Pop();
+                string segment = current.ToString();
+                current = frame.Prefix;
+
+                for (int copy = 0; copy < frame.Repetitions; copy++)
+                    current.Append(segment);
+            }
+            else
+            {
+                current.Append(symbol);
+            }
+        }
+
+        return current.ToString();
+    }
+
+    public static int EvalRPN(string[] tokens)
+    {
+        LinkedStack<int> operands = new LinkedStack<int>();
+
+        foreach (string token in tokens)
+        {
+            if (token != "+" && token != "-" && token != "*" && token != "/")
+            {
+                operands.Push(int.Parse(token, CultureInfo.InvariantCulture));
+                continue;
+            }
+
+            int right = operands.Pop();
+            int left = operands.Pop();
+            int value = token switch
+            {
+                "+" => left + right,
+                "-" => left - right,
+                "*" => left * right,
+                "/" => left / right,
+                _ => throw new InvalidOperationException("Невідомий оператор.")
+            };
+
+            operands.Push(value);
+        }
+
+        return operands.Pop();
+    }
+
+    public static int LongestValidParentheses(string text)
+    {
+        LinkedStack<int> indices = new LinkedStack<int>();
+        indices.Push(-1);
+        int longest = 0;
+
+        for (int index = 0; index < text.Length; index++)
+        {
+            if (text[index] == '(')
+            {
+                indices.Push(index);
+                continue;
+            }
+
+            indices.Pop();
+            if (indices.IsEmpty)
+            {
+                indices.Push(index);
+            }
+            else
+            {
+                int length = index - indices.Peek();
+                if (length > longest)
+                    longest = length;
+            }
+        }
+
+        return longest;
+    }
+
+    private static void PrintBoolean(bool value)
+    {
+        Console.WriteLine(value ? "true" : "false");
+    }
+
+    private static void PrintValues(List<int> values)
+    {
+        Console.WriteLine("[" + string.Join(", ", values) + "]");
+    }
+}
